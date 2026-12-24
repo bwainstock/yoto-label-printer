@@ -1,0 +1,32 @@
+html {
+  min-width: 20rem;
+  background: #80c6e5;
+}
+
+body {
+  min-width: 20rem;
+  min-height: 100svh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 15% 15%, rgb(255 255 255 / 28%) 0 0.2rem, transparent 0.25rem),
+    linear-gradient(125deg, #9ed8ef 0%, #69b3d7 55%, #7fc6bf 100%);
+  background-size:
+    2rem 2rem,
+    auto;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 4px solid #18233b;
+  outline-offset: 3px;
+}
