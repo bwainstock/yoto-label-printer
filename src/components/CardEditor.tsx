@@ -8,6 +8,8 @@ import {
   type RefObject,
 } from 'react'
 import {
+  CARD_HEIGHT_MM,
+  CARD_WIDTH_MM,
   MAX_ZOOM,
   panCrop,
   zoomCrop,
@@ -32,7 +34,7 @@ interface Point {
 
 type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
-const TARGET_ASPECT = 54 / 85.6
+const TARGET_ASPECT = CARD_WIDTH_MM / CARD_HEIGHT_MM
 const CORNERS: readonly Corner[] = [
   'top-left',
   'top-right',
@@ -215,8 +217,9 @@ export function CardEditor({
     action()
   }
 
-  function beginResize(event: PointerEvent<HTMLButtonElement>, corner: Corner) {
+  function beginResize(event: PointerEvent<HTMLSpanElement>, corner: Corner) {
     event.stopPropagation()
+    if (event.button !== 0 || resizeRef.current) return
     const box = editorRef.current!.getBoundingClientRect()
     const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
     resizeRef.current = {
@@ -228,7 +231,7 @@ export function CardEditor({
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function resize(event: PointerEvent<HTMLButtonElement>) {
+  function resize(event: PointerEvent<HTMLSpanElement>) {
     const gesture = resizeRef.current
     if (!gesture || gesture.pointerId !== event.pointerId) return
 
@@ -251,7 +254,7 @@ export function CardEditor({
     )
   }
 
-  function endResize(event: PointerEvent<HTMLButtonElement>) {
+  function endResize(event: PointerEvent<HTMLSpanElement>) {
     if (resizeRef.current?.pointerId === event.pointerId) resizeRef.current = null
   }
 
@@ -277,11 +280,10 @@ export function CardEditor({
         aria-label="Black and white thermal print preview"
       />
       {CORNERS.map((corner) => (
-        <button
+        <span
           key={corner}
-          type="button"
+          aria-hidden="true"
           className={`crop-handle crop-handle--${corner}`}
-          aria-label={`Resize crop from ${corner.replace('-', ' ')}`}
           onPointerDown={(event) => beginResize(event, corner)}
           onPointerMove={resize}
           onPointerUp={endResize}

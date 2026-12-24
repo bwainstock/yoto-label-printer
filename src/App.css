@@ -1,4 +1,5 @@
 .app-shell {
+  font-family: var(--cr-hand);
   width: min(100%, 92rem);
   min-height: 100svh;
   margin: 0 auto;
@@ -73,20 +74,30 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 2rem);
+  grid-template:
+    'setup preview' auto
+    'adjust preview' auto
+    'help preview' 1fr
+    / minmax(20rem, 25rem) minmax(0, 1fr);
+  gap: 1.25rem clamp(1rem, 3vw, 2rem);
   align-items: start;
 }
 
-.controls {
-  position: sticky;
-  top: 1rem;
+.setup {
+  grid-area: setup;
+}
+
+.adjust {
+  grid-area: adjust;
 }
 
 .control-sheet {
-  max-height: calc(100svh - 3rem);
-  padding: 1.35rem;
-  overflow: auto;
+  padding: 1.1rem 1.35rem;
+}
+
+.stock-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
 .control-section {
@@ -120,12 +131,6 @@
   justify-content: space-between;
 }
 
-.control-label {
-  margin-bottom: -0.5rem;
-  color: #3e4861;
-  font-weight: 700;
-}
-
 .file-name {
   overflow: hidden;
   color: #59627a;
@@ -134,8 +139,11 @@
 }
 
 .preview-panel {
+  position: sticky;
+  top: 1rem;
+  grid-area: preview;
   min-width: 0;
-  padding: clamp(1rem, 2.5vw, 2rem);
+  padding: clamp(0.8rem, 2vw, 1.5rem);
   color: #18233b;
   background:
     linear-gradient(rgb(255 255 255 / 10%) 2px, transparent 2px),
@@ -148,50 +156,61 @@
 }
 
 .preview-toolbar {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  padding: 0.8rem 1rem;
+  padding: 0.6rem 1rem;
   background: #d8f0ea;
   border: 3px solid #18233b;
   border-radius: 0.65rem;
 }
 
-.preview-toolbar p {
-  margin-top: 0.15rem;
+/* One label, drawn as large as it fits while the print button stays on screen. */
+.stock {
+  --sheet-height: max(20rem, 100svh - 24rem);
+
+  width: min(100%, 32rem, var(--sheet-height) * var(--stock-aspect));
+  margin: 0.9rem auto 0;
+}
+
+.stock--4x6 {
+  --stock-aspect: 4 / 6;
+}
+
+.stock--4x3 {
+  --stock-aspect: 4 / 3;
 }
 
 .mat-ruler {
   display: flex;
   justify-content: space-between;
-  width: min(100%, 32rem);
-  margin: 1.1rem auto 0.3rem;
-  padding: 0 0.25rem;
+  margin-bottom: 0.3rem;
   color: #eefaf7;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+/* Zero-width boxes put each number's center on its true inch position. */
+.mat-ruler span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+}
+
+.mat-ruler span:first-child {
+  justify-content: flex-start;
+}
+
+.mat-ruler span:last-child {
+  justify-content: flex-end;
 }
 
 .sheet {
-  --card-width: 53.15%;
-
   position: relative;
-  width: min(100%, 32rem);
-  aspect-ratio: 4 / 6;
-  margin: 0 auto;
+  aspect-ratio: var(--stock-aspect);
   overflow: hidden;
-  background:
-    linear-gradient(90deg, transparent 49.8%, rgb(0 0 0 / 4%) 50%, transparent 50.2%),
-    #fff;
-  border: 2px solid #cad0d1;
+  background: #fff;
   box-shadow:
-    0 1rem 2.3rem rgb(6 31 38 / 35%),
-    inset 0 0 2rem rgb(0 0 0 / 4%);
-}
-
-.sheet--4x3 {
-  aspect-ratio: 4 / 3;
+    0 0 0 2px #cad0d1,
+    0 1rem 2.3rem rgb(6 31 38 / 35%);
 }
 
 .sheet.is-dragging {
@@ -199,21 +218,24 @@
   outline-offset: 0.25rem;
 }
 
+/* Percentages are the 54 × 85.6 mm card relative to 101.6 mm (4 inch) stock. */
 .card-editor,
 .empty-card {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--card-width);
+  width: 53.15%;
   aspect-ratio: 54 / 85.6;
+  border-radius: 5.89% / 3.71%;
   transform: translate(-50%, -50%);
-  border-radius: 3.18mm;
 }
 
 .card-editor {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .card-editor.is-panning {
@@ -234,7 +256,6 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  image-rendering: pixelated;
   pointer-events: none;
 }
 
@@ -242,15 +263,18 @@
   position: absolute;
   z-index: 2;
   width: 1.1rem;
-  min-width: 0;
   height: 1.1rem;
-  min-height: 0;
-  padding: 0;
   background: #efbf24;
   border: 3px solid #18233b;
   border-radius: 50%;
-  box-shadow: 2px 2px 0 rgb(24 35 59 / 30%);
   touch-action: none;
+}
+
+/* Finger-sized target around the visible dot. */
+.crop-handle::after {
+  position: absolute;
+  inset: -0.95rem;
+  content: '';
 }
 
 .crop-handle--top-left {
@@ -296,17 +320,23 @@
   place-content: center;
   justify-items: center;
   gap: 0.35rem;
-  color: #536079;
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      #fbf7e9 0,
-      #fbf7e9 0.55rem,
-      #f2ecd8 0.55rem,
-      #f2ecd8 1.1rem
-    );
-  border: 3px dashed #536079;
+  padding: 0.5rem;
+  color: #48506a;
   text-align: center;
+  cursor: pointer;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fbf7e9 0 0.55rem,
+    #f2ecd8 0.55rem 1.1rem
+  );
+  border: 3px dashed #536079;
+}
+
+/* The same footprint as the rotated card, with the prompt kept readable. */
+.empty-card.is-rotated {
+  width: 84.25%;
+  aspect-ratio: 85.6 / 54;
+  border-radius: 3.71% / 5.89%;
 }
 
 .empty-card strong {
@@ -314,62 +344,24 @@
   font-size: 1.35rem;
 }
 
-.registration-mark {
-  position: absolute;
-  left: 50%;
-  width: 1.3rem;
-  height: 1.3rem;
-  transform: translateX(-50%);
-}
-
-.registration-mark::before,
-.registration-mark::after {
-  position: absolute;
-  content: '';
-  background: #aab0b1;
-}
-
-.registration-mark::before {
-  top: 0.6rem;
-  left: 0;
-  width: 100%;
-  height: 1px;
-}
-
-.registration-mark::after {
-  top: 0;
-  left: 0.6rem;
-  width: 1px;
-  height: 100%;
-}
-
-.registration-mark--top {
-  top: 0.45rem;
-}
-
-.registration-mark--bottom {
-  bottom: 0.45rem;
-}
-
 .sheet-size {
   position: absolute;
   right: 0.55rem;
   bottom: 0.35rem;
-  color: #848b8d;
-  font-size: 0.8rem;
+  color: #687072;
+  font-size: 0.85rem;
 }
 
 .preview-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.8rem;
-  width: min(100%, 32rem);
-  margin: 1.25rem auto;
+  max-width: 32rem;
+  margin: 1.1rem auto 0;
 }
 
-.print-note {
-  width: min(100%, 40rem);
-  margin: 0 auto;
+.preview-actions .cr-button {
+  padding-inline: 0.75rem;
 }
 
 .printer-actions {
@@ -377,7 +369,20 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
-  margin: -0.5rem auto 1.25rem;
+  margin-top: 0.8rem;
+}
+
+.notice {
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.notice > * {
+  margin-top: 0.9rem;
+}
+
+.print-note {
+  grid-area: help;
 }
 
 .visually-hidden {
@@ -403,15 +408,21 @@
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template:
+      'setup'
+      'preview'
+      'adjust'
+      'help'
+      / minmax(0, 1fr);
   }
 
-  .controls {
+  .stock {
+    --sheet-height: max(20rem, 100svh - 17rem);
+  }
+
+  .preview-panel {
     position: static;
-  }
-
-  .control-sheet {
-    max-height: none;
+    box-shadow: 0.35rem 0.35rem 0 rgb(24 35 59 / 35%);
   }
 }
 
@@ -420,17 +431,27 @@
     padding: 0.75rem;
   }
 
+  .app-header {
+    gap: 0.6rem 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+
   .brand-card {
     width: 3.25rem;
   }
 
-  .preview-toolbar,
-  .section-heading {
-    align-items: flex-start;
-    flex-direction: column;
+  .preview-actions {
+    gap: 0.6rem;
   }
 
-  .preview-actions {
-    grid-template-columns: 1fr;
+  .preview-actions .cr-button {
+    padding-inline: 0.5rem;
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-editor {
+    transition: transform 250ms ease-out;
   }
 }

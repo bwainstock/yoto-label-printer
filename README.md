@@ -4,8 +4,17 @@ A browser-only tool that turns a color photo into a cut-ready portrait
 monochrome label for a standard Yoto card. It supports 4 × 6 and 4 × 3 thermal
 label stock and prints directly to a Nelko PL70e-BT over Bluetooth.
 
-Photos never leave the browser. The preview, downloaded PNG, and printed label
-all use the same 1-bit raster.
+Photos never leave the browser. The preview, PNG, PDF, and printed label all use
+the same 1-bit raster.
+
+## Printing
+
+- **Laptop (Chrome or Edge):** connect the printer, then print over Bluetooth.
+- **iPhone:** Safari and Chrome have no Web Bluetooth. Tap **Share label**, open the
+  PDF in Nelko's Shipping Printer Pro app, and set the paper to the label size.
+- **Other browsers:** save the PDF and print it at 100% scale.
+
+On 4 × 3 stock the card prints sideways, and the preview shows it that way.
 
 ## Development
 
