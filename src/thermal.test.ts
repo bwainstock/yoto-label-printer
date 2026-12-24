@@ -8,8 +8,8 @@ import {
 
 describe('cardPixelSize', () => {
   it('uses the standard Yoto card dimensions', () => {
-    expect(cardPixelSize(203)).toEqual({ width: 684, height: 432 })
-    expect(cardPixelSize(300)).toEqual({ width: 1011, height: 638 })
+    expect(cardPixelSize(203)).toEqual({ width: 432, height: 684 })
+    expect(cardPixelSize(300)).toEqual({ width: 638, height: 1011 })
   })
 })
 

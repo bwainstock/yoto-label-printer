@@ -1,5 +1,5 @@
-export const CARD_WIDTH_MM = 85.6
-export const CARD_HEIGHT_MM = 54
+export const CARD_WIDTH_MM = 54
+export const CARD_HEIGHT_MM = 85.6
 export const CARD_CORNER_RADIUS_MM = 3.18
 
 export type DitherMode = 'photo' | 'clean' | 'pattern' | 'bold'

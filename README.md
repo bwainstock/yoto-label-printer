@@ -1,7 +1,8 @@
 # Yoto label maker
 
-A browser-only tool that turns a color photo into a cut-ready monochrome label
-for a standard Yoto card. It supports 4 × 6 and 4 × 3 thermal label stock.
+A browser-only tool that turns a color photo into a cut-ready portrait
+monochrome label for a standard Yoto card. It supports 4 × 6 and 4 × 3 thermal
+label stock and prints directly to a Nelko PL70e-BT over Bluetooth.
 
 Photos never leave the browser. The preview, downloaded PNG, and printed label
 all use the same 1-bit raster.

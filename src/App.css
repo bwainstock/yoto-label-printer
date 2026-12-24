@@ -174,6 +174,8 @@
 }
 
 .sheet {
+  --card-width: 53.15%;
+
   position: relative;
   width: min(100%, 32rem);
   aspect-ratio: 4 / 6;
@@ -202,8 +204,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 84.25%;
-  aspect-ratio: 85.6 / 54;
+  width: var(--card-width);
+  aspect-ratio: 54 / 85.6;
   transform: translate(-50%, -50%);
   border-radius: 3.18mm;
 }
@@ -211,6 +213,10 @@
 .label-canvas {
   height: auto;
   image-rendering: pixelated;
+}
+
+.sheet--4x3 .label-canvas {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .empty-card {
@@ -294,6 +300,14 @@
   margin: 0 auto;
 }
 
+.printer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: -0.5rem auto 1.25rem;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -346,63 +360,5 @@
 
   .preview-actions {
     grid-template-columns: 1fr;
-  }
-}
-
-@media print {
-  html,
-  body,
-  #root {
-    width: 4in;
-    min-width: 0;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background: #fff !important;
-  }
-
-  .app-shell,
-  .workspace,
-  .preview-panel {
-    display: block;
-    width: 4in;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    background: #fff !important;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .app-header,
-  .controls,
-  .preview-toolbar,
-  .mat-ruler,
-  .preview-actions,
-  .print-note,
-  .sheet-size,
-  .registration-mark {
-    display: none !important;
-  }
-
-  .sheet {
-    width: 4in;
-    max-width: none;
-    height: 6in;
-    margin: 0;
-    background: #fff;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .sheet--4x3 {
-    height: 3in;
-  }
-
-  .label-canvas {
-    width: 85.6mm;
-    height: 54mm;
   }
 }
