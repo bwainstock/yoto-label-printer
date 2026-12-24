@@ -291,21 +291,9 @@ function App() {
   return (
     <Crayons color="blue">
       <main className="app-shell">
-        <header className="app-header">
-          <div className="brand-card" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="title-block">
-            <Heading level={1}>Yoto label maker</Heading>
-            <Text>Turn one photo into a card-sized label that is ready to cut.</Text>
-          </div>
-          <Badge color="green" className="privacy-badge">
-            <Icon name="lock" /> Photos stay on this device
-          </Badge>
-        </header>
-
+        <Heading level={1} className="visually-hidden">
+          Yoto label maker
+        </Heading>
         <div className="workspace">
           <Card tape className="control-sheet setup">
             <section className="control-section" aria-labelledby="photo-title">
