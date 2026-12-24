@@ -191,6 +191,8 @@
 }
 
 .sheet--4x3 {
+  --card-width: 43%;
+
   aspect-ratio: 4 / 3;
 }
 
@@ -199,7 +201,7 @@
   outline-offset: 0.25rem;
 }
 
-.label-canvas,
+.card-editor,
 .empty-card {
   position: absolute;
   top: 50%;
@@ -210,13 +212,71 @@
   border-radius: 3.18mm;
 }
 
-.label-canvas {
-  height: auto;
-  image-rendering: pixelated;
+.card-editor {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
-.sheet--4x3 .label-canvas {
-  transform: translate(-50%, -50%) rotate(90deg);
+.card-editor.is-panning {
+  cursor: grabbing;
+}
+
+.card-editor:focus-visible {
+  outline: 4px solid #efbf24;
+  outline-offset: 0.6rem;
+}
+
+.label-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.crop-handle {
+  position: absolute;
+  z-index: 2;
+  width: 1.1rem;
+  min-width: 0;
+  height: 1.1rem;
+  min-height: 0;
+  padding: 0;
+  background: #efbf24;
+  border: 3px solid #18233b;
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 rgb(24 35 59 / 30%);
+  touch-action: none;
+}
+
+.crop-handle--top-left {
+  top: -0.55rem;
+  left: -0.55rem;
+  cursor: nwse-resize;
+}
+
+.crop-handle--top-right {
+  top: -0.55rem;
+  right: -0.55rem;
+  cursor: nesw-resize;
+}
+
+.crop-handle--bottom-left {
+  bottom: -0.55rem;
+  left: -0.55rem;
+  cursor: nesw-resize;
+}
+
+.crop-handle--bottom-right {
+  right: -0.55rem;
+  bottom: -0.55rem;
+  cursor: nwse-resize;
+}
+
+.frame-hint {
+  color: #59627a;
 }
 
 .empty-card {

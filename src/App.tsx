@@ -20,6 +20,7 @@ import {
 } from 'crayons.css'
 import 'crayons.css/styles.css'
 import './App.css'
+import { CardEditor } from './components/CardEditor'
 import { usePrinter } from './hooks/usePrinter'
 import { canvasToBitmap, rotateClockwise } from './printer/bitmap'
 import {
@@ -32,6 +33,7 @@ import {
   CARD_WIDTH_MM,
   cardPixelSize,
   renderThermalCard,
+  type CropFrame,
   type DitherMode,
 } from './thermal'
 
@@ -106,6 +108,11 @@ function App() {
     setError('The printer disconnected. Check that it is on and close by.')
   }, [])
   const printer = usePrinter(handlePrinterLost)
+  const applyFrame = useCallback((frame: CropFrame) => {
+    setZoom(frame.zoom)
+    setOffsetX(frame.offsetX)
+    setOffsetY(frame.offsetY)
+  }, [])
 
   const loadPhoto = useCallback(async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -330,36 +337,23 @@ function App() {
                     {CARD_WIDTH_MM} × {CARD_HEIGHT_MM} mm
                   </Badge>
                 </div>
-                <Slider<number>
-                  label="Zoom"
-                  min={1}
-                  max={2}
-                  step={0.01}
-                  value={zoom}
-                  onValueChange={setZoom}
-                  showValue
-                  sketchIn
+                <Text className="frame-hint">
+                  Drag the image to move it. Scroll or pinch to zoom. Drag a corner
+                  handle to resize the crop.
+                </Text>
+                <Button
+                  variant="ghost"
                   disabled={!photo}
-                  getAriaValueText={(_, value) => `${Math.round(value * 100)} percent`}
-                />
-                <Slider<number>
-                  label="Move left / right"
-                  min={-100}
-                  max={100}
-                  value={offsetX}
-                  onValueChange={setOffsetX}
-                  showValue
-                  disabled={!photo}
-                />
-                <Slider<number>
-                  label="Move up / down"
-                  min={-100}
-                  max={100}
-                  value={offsetY}
-                  onValueChange={setOffsetY}
-                  showValue
-                  disabled={!photo}
-                />
+                  onClick={() =>
+                    applyFrame({
+                      zoom: DEFAULTS.zoom,
+                      offsetX: DEFAULTS.offsetX,
+                      offsetY: DEFAULTS.offsetY,
+                    })
+                  }
+                >
+                  <Icon name="undo" /> Recenter crop
+                </Button>
               </section>
 
               <section className="control-section">
@@ -406,7 +400,9 @@ function App() {
                   Cut preview
                 </Heading>
                 <Text>
-                  The black outline is the exact edge of a standard Yoto card.
+                  {stock === '4x3'
+                    ? 'The card stays upright here and rotates only when sent to the printer.'
+                    : 'The black outline is the exact edge of a standard Yoto card.'}
                 </Text>
               </div>
               <Badge color="purple">
@@ -449,22 +445,23 @@ function App() {
             >
               <div className="registration-mark registration-mark--top" aria-hidden="true" />
               <div className="registration-mark registration-mark--bottom" aria-hidden="true" />
-              {photo ? null : (
+              {photo ? (
+                <CardEditor
+                  canvasRef={canvas}
+                  canvasWidth={CARD_PIXELS.width}
+                  canvasHeight={CARD_PIXELS.height}
+                  sourceWidth={photo.image.naturalWidth}
+                  sourceHeight={photo.image.naturalHeight}
+                  frame={{ zoom, offsetX, offsetY }}
+                  onFrame={applyFrame}
+                />
+              ) : (
                 <div className="empty-card">
                   <Icon name="upload" size={42} />
                   <strong>Drop or paste a photo</strong>
                   <span>or choose one from your device</span>
                 </div>
               )}
-              <canvas
-                ref={canvas}
-                className="label-canvas"
-                width={CARD_PIXELS.width}
-                height={CARD_PIXELS.height}
-                hidden={!photo}
-                role="img"
-                aria-label="Black and white thermal print preview"
-              />
               <span className="sheet-size">{stock.replace('x', ' × ')} in</span>
             </div>
 

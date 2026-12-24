@@ -21,7 +21,14 @@ export interface CropRect {
   height: number
 }
 
+export interface CropFrame {
+  zoom: number
+  offsetX: number
+  offsetY: number
+}
+
 const MILLIMETERS_PER_INCH = 25.4
+export const MAX_ZOOM = 2
 const BAYER_4X4 = [
   0, 8, 2, 10,
   12, 4, 14, 6,
@@ -58,7 +65,7 @@ export function coverCrop(
     height = sourceWidth / targetAspect
   }
 
-  const safeZoom = clamp(zoom, 1, 4)
+  const safeZoom = clamp(zoom, 1, MAX_ZOOM)
   width /= safeZoom
   height /= safeZoom
 
@@ -71,6 +78,90 @@ export function coverCrop(
     width,
     height,
   }
+}
+
+function offsetForPosition(position: number, available: number): number {
+  if (available < 0.001) return 0
+  return clamp((clamp(position, 0, available) / available) * 200 - 100, -100, 100)
+}
+
+function frameForCrop(
+  sourceWidth: number,
+  sourceHeight: number,
+  crop: CropRect,
+  zoom: number,
+): CropFrame {
+  return {
+    zoom,
+    offsetX: offsetForPosition(crop.x, sourceWidth - crop.width),
+    offsetY: offsetForPosition(crop.y, sourceHeight - crop.height),
+  }
+}
+
+/** Move the photo by a distance expressed as a fraction of the crop frame. */
+export function panCrop(
+  frame: CropFrame,
+  sourceWidth: number,
+  sourceHeight: number,
+  targetAspect: number,
+  deltaX: number,
+  deltaY: number,
+): CropFrame {
+  const crop = coverCrop(
+    sourceWidth,
+    sourceHeight,
+    targetAspect,
+    frame.zoom,
+    frame.offsetX,
+    frame.offsetY,
+  )
+  return frameForCrop(
+    sourceWidth,
+    sourceHeight,
+    {
+      ...crop,
+      x: crop.x - deltaX * crop.width,
+      y: crop.y - deltaY * crop.height,
+    },
+    frame.zoom,
+  )
+}
+
+/** Resize the crop while keeping the same source point under the anchor. */
+export function zoomCrop(
+  frame: CropFrame,
+  sourceWidth: number,
+  sourceHeight: number,
+  targetAspect: number,
+  nextZoom: number,
+  anchorX: number,
+  anchorY: number,
+): CropFrame {
+  const current = coverCrop(
+    sourceWidth,
+    sourceHeight,
+    targetAspect,
+    frame.zoom,
+    frame.offsetX,
+    frame.offsetY,
+  )
+  const zoom = clamp(nextZoom, 1, MAX_ZOOM)
+  const next = coverCrop(sourceWidth, sourceHeight, targetAspect, zoom, 0, 0)
+  const x = clamp(anchorX, 0, 1)
+  const y = clamp(anchorY, 0, 1)
+  const sourceX = current.x + current.width * x
+  const sourceY = current.y + current.height * y
+
+  return frameForCrop(
+    sourceWidth,
+    sourceHeight,
+    {
+      ...next,
+      x: sourceX - next.width * x,
+      y: sourceY - next.height * y,
+    },
+    zoom,
+  )
 }
 
 function tonalRange(gray: Uint8ClampedArray): { low: number; high: number } {
