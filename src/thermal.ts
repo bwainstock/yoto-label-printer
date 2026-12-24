@@ -308,8 +308,9 @@ export function renderThermalCard(
   settings: ThermalSettings,
 ): void {
   const size = cardPixelSize(settings.dpi)
-  canvas.width = size.width
-  canvas.height = size.height
+  // Resizing reallocates the canvas, so only do it when the size changes.
+  if (canvas.width !== size.width) canvas.width = size.width
+  if (canvas.height !== size.height) canvas.height = size.height
 
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) throw new Error('Canvas rendering is not available in this browser.')

@@ -20,20 +20,29 @@ export const STOCK_SIZES: Record<Stock, StockSize> = {
   '4x3': { widthMm: 101.6, heightMm: 76.2 },
 }
 
+export function stockPixelSize(
+  stock: Stock,
+  dpi: number,
+): { width: number; height: number } {
+  const { widthMm, heightMm } = STOCK_SIZES[stock]
+  return {
+    width: Math.round((widthMm / MILLIMETERS_PER_INCH) * dpi),
+    height: Math.round((heightMm / MILLIMETERS_PER_INCH) * dpi),
+  }
+}
+
 export function centeredPrintSettings(
   bitmap: Bitmap,
   stock: Stock,
   dpi: number,
   density: number,
 ): PrintSettings {
-  const size = STOCK_SIZES[stock]
-  const pageWidth = Math.round((size.widthMm / MILLIMETERS_PER_INCH) * dpi)
-  const pageHeight = Math.round((size.heightMm / MILLIMETERS_PER_INCH) * dpi)
+  const page = stockPixelSize(stock, dpi)
 
   return {
-    ...size,
-    x: Math.max(0, Math.floor((pageWidth - bitmap.width) / 2)),
-    y: Math.max(0, Math.floor((pageHeight - bitmap.height) / 2)),
+    ...STOCK_SIZES[stock],
+    x: Math.max(0, Math.floor((page.width - bitmap.width) / 2)),
+    y: Math.max(0, Math.floor((page.height - bitmap.height) / 2)),
     density,
   }
 }
