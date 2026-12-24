@@ -19,8 +19,8 @@ Preview deploy command: npm run deploy:preview
 Root directory: /
 ```
 
-Commits to `main` deploy production. Pull requests receive isolated Worker
-Previews after CI passes.
+Commits to `main` deploy production. Pushes to pull-request branches create or
+update isolated Worker Previews, while GitHub Actions runs the project checks.
 
 Do not commit tokens, account IDs, generated `.cloudflare` state, or build
 output.
