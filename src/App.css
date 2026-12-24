@@ -191,8 +191,6 @@
 }
 
 .sheet--4x3 {
-  --card-width: 43%;
-
   aspect-ratio: 4 / 3;
 }
 
@@ -220,6 +218,10 @@
 
 .card-editor.is-panning {
   cursor: grabbing;
+}
+
+.card-editor.is-rotated {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .card-editor:focus-visible {
@@ -272,6 +274,16 @@
 .crop-handle--bottom-right {
   right: -0.55rem;
   bottom: -0.55rem;
+  cursor: nwse-resize;
+}
+
+.card-editor.is-rotated .crop-handle--top-left,
+.card-editor.is-rotated .crop-handle--bottom-right {
+  cursor: nesw-resize;
+}
+
+.card-editor.is-rotated .crop-handle--top-right,
+.card-editor.is-rotated .crop-handle--bottom-left {
   cursor: nwse-resize;
 }
 

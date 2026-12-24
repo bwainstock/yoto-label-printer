@@ -20,6 +20,7 @@ interface CardEditorProps {
   canvasHeight: number
   sourceWidth: number
   sourceHeight: number
+  rotated: boolean
   frame: CropFrame
   onFrame: (frame: CropFrame) => void
 }
@@ -59,6 +60,7 @@ export function CardEditor({
   canvasHeight,
   sourceWidth,
   sourceHeight,
+  rotated,
   frame,
   onFrame,
 }: CardEditorProps) {
@@ -84,18 +86,20 @@ export function CardEditor({
     (deltaX: number, deltaY: number) => {
       const box = editorRef.current?.getBoundingClientRect()
       if (!box) return
+      const width = rotated ? box.height : box.width
+      const height = rotated ? box.width : box.height
       applyFrame(
         panCrop(
           frameRef.current,
           sourceWidth,
           sourceHeight,
           TARGET_ASPECT,
-          deltaX / box.width,
-          deltaY / box.height,
+          deltaX / width,
+          deltaY / height,
         ),
       )
     },
-    [applyFrame, sourceHeight, sourceWidth],
+    [applyFrame, rotated, sourceHeight, sourceWidth],
   )
 
   const zoom = useCallback(
@@ -123,22 +127,30 @@ export function CardEditor({
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault()
       const box = editor.getBoundingClientRect()
+      const screenX = event.clientX - box.left
+      const screenY = event.clientY - box.top
+      const anchorX = rotated ? screenY / box.height : screenX / box.width
+      const anchorY = rotated ? 1 - screenX / box.width : screenY / box.height
       const distance = event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY
       const speed = event.ctrlKey ? 0.01 : 0.002
       zoom(
         Math.exp(-Math.min(120, Math.max(-120, distance)) * speed),
-        (event.clientX - box.left) / box.width,
-        (event.clientY - box.top) / box.height,
+        anchorX,
+        anchorY,
       )
     }
 
     editor.addEventListener('wheel', handleWheel, { passive: false })
     return () => editor.removeEventListener('wheel', handleWheel)
-  }, [zoom])
+  }, [rotated, zoom])
 
   function localPoint(event: PointerEvent<HTMLElement>): Point {
     const box = editorRef.current!.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
+    const screenX = event.clientX - box.left
+    const screenY = event.clientY - box.top
+    return rotated
+      ? { x: screenY, y: box.width - screenX }
+      : { x: screenX, y: screenY }
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -168,10 +180,12 @@ export function CardEditor({
     )
     const nextDistance = Math.max(10, Math.hypot(next.x - other.x, next.y - other.y))
     const box = editorRef.current!.getBoundingClientRect()
+    const width = rotated ? box.height : box.width
+    const height = rotated ? box.width : box.height
     zoom(
       nextDistance / previousDistance,
-      (next.x + other.x) / 2 / box.width,
-      (next.y + other.y) / 2 / box.height,
+      (next.x + other.x) / 2 / width,
+      (next.y + other.y) / 2 / height,
     )
     pan((next.x - previous.x) / 2, (next.y - previous.y) / 2)
   }
@@ -184,11 +198,13 @@ export function CardEditor({
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const distance = event.shiftKey ? 32 : 8
+    const screenPan = (x: number, y: number) =>
+      rotated ? pan(y, -x) : pan(x, y)
     const actions: Record<string, () => void> = {
-      ArrowLeft: () => pan(-distance, 0),
-      ArrowRight: () => pan(distance, 0),
-      ArrowUp: () => pan(0, -distance),
-      ArrowDown: () => pan(0, distance),
+      ArrowLeft: () => screenPan(-distance, 0),
+      ArrowRight: () => screenPan(distance, 0),
+      ArrowUp: () => screenPan(0, -distance),
+      ArrowDown: () => screenPan(0, distance),
       '+': () => zoom(1.1, 0.5, 0.5),
       '=': () => zoom(1.1, 0.5, 0.5),
       '-': () => zoom(1 / 1.1, 0.5, 0.5),
@@ -242,7 +258,7 @@ export function CardEditor({
   return (
     <div
       ref={editorRef}
-      className={`card-editor${dragging ? ' is-panning' : ''}`}
+      className={`card-editor${rotated ? ' is-rotated' : ''}${dragging ? ' is-panning' : ''}`}
       tabIndex={0}
       role="group"
       aria-label="Photo crop. Drag to move, use the mouse wheel or pinch to zoom, or drag a corner handle to resize. Arrow keys move; plus and minus zoom."

@@ -401,7 +401,7 @@ function App() {
                 </Heading>
                 <Text>
                   {stock === '4x3'
-                    ? 'The card stays upright here and rotates only when sent to the printer.'
+                    ? 'The preview is rotated exactly as the Nelko prints it on 4 × 3 stock.'
                     : 'The black outline is the exact edge of a standard Yoto card.'}
                 </Text>
               </div>
@@ -452,6 +452,7 @@ function App() {
                   canvasHeight={CARD_PIXELS.height}
                   sourceWidth={photo.image.naturalWidth}
                   sourceHeight={photo.image.naturalHeight}
+                  rotated={stock === '4x3'}
                   frame={{ zoom, offsetX, offsetY }}
                   onFrame={applyFrame}
                 />
