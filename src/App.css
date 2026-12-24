@@ -116,8 +116,7 @@
   border-bottom: 0;
 }
 
-.control-section h2,
-.preview-toolbar h2 {
+.control-section h2 {
   margin: 0;
   color: #18233b;
   font-size: 1.45rem;
@@ -155,27 +154,26 @@
   box-shadow: 0.75rem 0.75rem 0 rgb(24 35 59 / 35%);
 }
 
-.preview-toolbar {
-  padding: 0.6rem 1rem;
-  background: #d8f0ea;
-  border: 3px solid #18233b;
-  border-radius: 0.65rem;
-}
-
-/* One label, drawn as large as it fits while the print button stays on screen. */
+/*
+ * One label, drawn as large as it fits while the print button stays on screen.
+ * --card-width is the 54 mm card relative to the edge the preview stands on:
+ * 101.6 mm (4 inches) or 76.2 mm (3 inches).
+ */
 .stock {
-  --sheet-height: max(20rem, 100svh - 24rem);
+  --sheet-height: max(20rem, 100svh - 19rem);
 
   width: min(100%, 32rem, var(--sheet-height) * var(--stock-aspect));
-  margin: 0.9rem auto 0;
+  margin: 0 auto;
 }
 
 .stock--4x6 {
+  --card-width: 53.15%;
   --stock-aspect: 4 / 6;
 }
 
 .stock--4x3 {
-  --stock-aspect: 4 / 3;
+  --card-width: 70.87%;
+  --stock-aspect: 3 / 4;
 }
 
 .mat-ruler {
@@ -205,6 +203,8 @@
 
 .sheet {
   position: relative;
+  display: grid;
+  place-items: center;
   aspect-ratio: var(--stock-aspect);
   overflow: hidden;
   background: #fff;
@@ -218,16 +218,12 @@
   outline-offset: 0.25rem;
 }
 
-/* Percentages are the 54 × 85.6 mm card relative to 101.6 mm (4 inch) stock. */
 .card-editor,
 .empty-card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 53.15%;
+  position: relative;
+  width: var(--card-width);
   aspect-ratio: 54 / 85.6;
   border-radius: 5.89% / 3.71%;
-  transform: translate(-50%, -50%);
 }
 
 .card-editor {
@@ -242,10 +238,6 @@
   cursor: grabbing;
 }
 
-.card-editor.is-rotated {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
 .card-editor:focus-visible {
   outline: 4px solid #efbf24;
   outline-offset: 0.6rem;
@@ -255,7 +247,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
   pointer-events: none;
 }
 
@@ -301,16 +292,6 @@
   cursor: nwse-resize;
 }
 
-.card-editor.is-rotated .crop-handle--top-left,
-.card-editor.is-rotated .crop-handle--bottom-right {
-  cursor: nesw-resize;
-}
-
-.card-editor.is-rotated .crop-handle--top-right,
-.card-editor.is-rotated .crop-handle--bottom-left {
-  cursor: nwse-resize;
-}
-
 .frame-hint {
   color: #59627a;
 }
@@ -330,13 +311,6 @@
     #f2ecd8 0.55rem 1.1rem
   );
   border: 3px dashed #536079;
-}
-
-/* The same footprint as the rotated card, with the prompt kept readable. */
-.empty-card.is-rotated {
-  width: 84.25%;
-  aspect-ratio: 85.6 / 54;
-  border-radius: 3.71% / 5.89%;
 }
 
 .empty-card strong {
@@ -417,7 +391,7 @@
   }
 
   .stock {
-    --sheet-height: max(20rem, 100svh - 17rem);
+    --sheet-height: max(20rem, 100svh - 11rem);
   }
 
   .preview-panel {
@@ -447,11 +421,5 @@
   .preview-actions .cr-button {
     padding-inline: 0.5rem;
     font-size: 1.2rem;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .card-editor {
-    transition: transform 250ms ease-out;
   }
 }

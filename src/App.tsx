@@ -26,7 +26,6 @@ import { canvasToBitmap } from './printer/bitmap'
 import {
   buildLabelPdf,
   composeLabel,
-  isRotatedOnStock,
   orientForStock,
 } from './printer/label'
 import { buildTsplJob, centeredPrintSettings, type Stock } from './printer/tspl'
@@ -69,6 +68,12 @@ const DEFAULTS = {
   brightness: 0,
   contrast: 12,
   dither: 'photo' as DitherMode,
+}
+
+// The preview keeps the card upright, so 4 × 3 stock stands on its 3-inch edge.
+const RULER_MARKS: Record<Stock, readonly string[]> = {
+  '4x6': ['0', '1', '2', '3', '4 in'],
+  '4x3': ['0', '1', '2', '3 in'],
 }
 
 const PAPER_SIZE_HINT: Record<Stock, string> = {
@@ -119,7 +124,6 @@ function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
 
-  const rotated = isRotatedOnStock(stock)
   const setError = useCallback(
     (text: string | null) => setNotice(text ? { tone: 'error', text } : null),
     [],
@@ -364,24 +368,15 @@ function App() {
           </Card>
 
           <section className="preview-panel" aria-labelledby="preview-title">
-            <div className="preview-toolbar">
-              <Heading id="preview-title" level={2}>
-                Print preview
-              </Heading>
-              <Text>
-                {rotated
-                  ? 'The card is taller than 3 inches, so it prints sideways. Its top is on the right.'
-                  : 'The card prints upright. Cut along the black outline.'}
-              </Text>
-            </div>
+            <Heading id="preview-title" level={2} className="visually-hidden">
+              Print preview
+            </Heading>
 
             <div className={`stock stock--${stock}`}>
               <div className="mat-ruler" aria-hidden="true">
-                <span>0</span>
-                <span>1</span>
-                <span>2</span>
-                <span>3</span>
-                <span>4 in</span>
+                {RULER_MARKS[stock].map((mark) => (
+                  <span key={mark}>{mark}</span>
+                ))}
               </div>
 
               <div
@@ -405,14 +400,13 @@ function App() {
                     canvasHeight={CARD_PIXELS.height}
                     sourceWidth={photo.image.naturalWidth}
                     sourceHeight={photo.image.naturalHeight}
-                    rotated={rotated}
                     frame={{ zoom, offsetX, offsetY }}
                     onFrame={applyFrame}
                   />
                 ) : (
                   <button
                     type="button"
-                    className={`empty-card${rotated ? ' is-rotated' : ''}`}
+                    className="empty-card"
                     onClick={choosePhoto}
                   >
                     <Icon name="upload" size={36} />
@@ -509,7 +503,7 @@ function App() {
                 </Badge>
               </div>
               <Text className="frame-hint">
-                Drag the photo to move it. Pinch, scroll, or drag a corner to zoom.
+                Drag to move. Pinch or scroll to zoom.
               </Text>
               <Button
                 variant="ghost"
@@ -563,13 +557,13 @@ function App() {
             </section>
           </Card>
 
-          <Callout tone="info" title="How to print" className="print-note">
-            {printer.status !== 'unsupported'
-              ? 'Turn on the PL70e-BT, connect once, then print. The label goes straight to the printer over Bluetooth, with no print dialog.'
-              : appleMobile
-                ? `Safari and Chrome on iPhone can’t reach Bluetooth printers. Tap Share label, open it in Nelko’s Shipping Printer Pro app, and set the paper to ${PAPER_SIZE_HINT[stock]}.`
-                : `This browser can’t reach Bluetooth printers. Use Chrome or Edge to print directly, or save the PDF and print it at 100% on ${PAPER_SIZE_HINT[stock]} paper.`}
-          </Callout>
+          {printer.status === 'unsupported' ? (
+            <Callout tone="info" title="How to print" className="print-note">
+              {appleMobile
+                ? `Tap Share label, open it in Shipping Printer Pro, and set the paper to ${PAPER_SIZE_HINT[stock]}.`
+                : `Open this page in Chrome or Edge, or save the PDF and print it at 100% on ${PAPER_SIZE_HINT[stock]} paper.`}
+            </Callout>
+          ) : null}
         </div>
       </main>
     </Crayons>

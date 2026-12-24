@@ -3,14 +3,12 @@ import { centeredPrintSettings, stockPixelSize, STOCK_SIZES, type Stock } from '
 
 const POINTS_PER_MM = 72 / 25.4
 
-/** Whether the card has to lie sideways: at 85.6 mm it is taller than 3 inches. */
-export function isRotatedOnStock(stock: Stock): boolean {
-  return stock === '4x3'
-}
-
-/** Turn the portrait card the way it sits on the stock as it leaves the printer. */
+/**
+ * Turn the portrait card to match how the stock feeds. The printer always takes
+ * the 4-inch edge as its width, and an 85.6 mm card is taller than 3 inches.
+ */
 export function orientForStock(card: Bitmap, stock: Stock): Bitmap {
-  return isRotatedOnStock(stock) ? rotateClockwise(card) : card
+  return stock === '4x3' ? rotateClockwise(card) : card
 }
 
 /** Draw the card onto a blank, full-size label, exactly where the printer puts it. */

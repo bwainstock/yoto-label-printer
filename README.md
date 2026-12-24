@@ -14,7 +14,8 @@ the same 1-bit raster.
   PDF in Nelko's Shipping Printer Pro app, and set the paper to the label size.
 - **Other browsers:** save the PDF and print it at 100% scale.
 
-On 4 × 3 stock the card prints sideways, and the preview shows it that way.
+The preview shows 4 × 3 stock standing 4 inches tall with the card upright. The
+app turns it to match the way the label feeds through the printer.
 
 ## Development
 
