@@ -14,6 +14,8 @@ cards printed on 4 × 6 or 4 × 3 thermal label stock.
   3-inch edge, 4 inches tall. Only the printed and PDF output turns it 90°, because
   the printer feeds the 4-inch edge as the width.
 - Keep 4 × 6 and 4 × 3 as the only supported stock sizes.
+- On small screens the page never scrolls: the whole label stays visible above a
+  bottom toolbar, and opening a panel shrinks the label instead of covering it.
 - Printing goes directly to a Nelko PL70e-BT over Web Bluetooth at 203 DPI. Browsers
   without Web Bluetooth (all of iPhone) share a label-sized PDF instead.
 - Production and preview deployments are owned by Cloudflare Workers Builds.
