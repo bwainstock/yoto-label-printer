@@ -159,6 +159,7 @@
 }
 
 .card-editor,
+.title-card,
 .empty-card {
   position: relative;
   width: var(--card-width);
@@ -329,6 +330,17 @@ html:has(.compact-shell) body {
   flex-direction: column;
   height: 100dvh;
   font-family: var(--cr-hand);
+}
+
+/* A phone keyboard covers the page, so fit everything into what is left. */
+[data-keyboard] .compact-shell {
+  position: fixed;
+  inset: var(--visible-top) 0 auto;
+  height: var(--visible-height);
+}
+
+[data-keyboard] .dock-bar {
+  display: none;
 }
 
 .compact-shell .preview-panel {

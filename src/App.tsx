@@ -15,6 +15,7 @@ import {
   Crayons,
   Heading,
   Icon,
+  Input,
   SegmentedControl,
   Slider,
   Text,
@@ -23,6 +24,7 @@ import 'crayons.css/styles.css'
 import './App.css'
 import { CardEditor } from './components/CardEditor'
 import { Dock, type DockItem } from './components/Dock'
+import { useKeyboardInset } from './hooks/useKeyboardInset'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePrinter } from './hooks/usePrinter'
 import { canvasToBitmap } from './printer/bitmap'
@@ -41,6 +43,7 @@ import {
   type CropFrame,
   type DitherMode,
 } from './thermal'
+import { titleFont, type TitlePlace } from './title'
 
 interface LoadedPhoto {
   image: HTMLImageElement
@@ -62,6 +65,11 @@ const DITHER_OPTIONS = [
   { value: 'clean', label: 'Clean' },
   { value: 'pattern', label: 'Pattern' },
   { value: 'bold', label: 'Bold' },
+] as const
+
+const TITLE_PLACE_OPTIONS = [
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' },
 ] as const
 
 const DEFAULTS = {
@@ -108,7 +116,7 @@ function openImage(file: File): Promise<HTMLImageElement> {
 }
 
 function safeFileName(name: string, suffix: string): string {
-  const base = name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/gi, '-')
+  const base = name.replace(/[^a-z0-9]+/gi, '-')
   return `${base.replace(/^-|-$/g, '') || 'yoto-card'}-${suffix}`
 }
 
@@ -121,6 +129,8 @@ function App() {
   const [brightness, setBrightness] = useState(DEFAULTS.brightness)
   const [contrast, setContrast] = useState(DEFAULTS.contrast)
   const [dither, setDither] = useState<DitherMode>(DEFAULTS.dither)
+  const [title, setTitle] = useState('')
+  const [titlePlace, setTitlePlace] = useState<TitlePlace>('bottom')
   const [heat, setHeat] = useState(8)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -141,6 +151,12 @@ function App() {
   const printer = usePrinter(handlePrinterLost)
   const canPrint = printer.status !== 'unsupported'
   const compact = useMediaQuery(COMPACT_QUERY)
+  useKeyboardInset()
+
+  const cardTitle = title.trim()
+  const hasCard = photo !== null || cardTitle !== ''
+  const cardName = photo ? photo.name.replace(/\.[^.]+$/, '') : cardTitle
+
   const applyFrame = useCallback((frame: CropFrame) => {
     setZoom(frame.zoom)
     setOffsetX(frame.offsetX)
@@ -172,14 +188,11 @@ function App() {
   }, [notice])
 
   useEffect(() => {
-    if (!photo || !canvas.current) return
+    if (!hasCard) return
 
-    renderThermalCard(
-      photo.image,
-      photo.image.naturalWidth,
-      photo.image.naturalHeight,
-      canvas.current,
-      {
+    const draw = () => {
+      if (!canvas.current) return
+      renderThermalCard(photo?.image ?? null, canvas.current, {
         dpi: PRINTER_DPI,
         zoom,
         offsetX,
@@ -187,9 +200,37 @@ function App() {
         brightness,
         contrast,
         dither,
+        title: cardTitle,
+        titlePlace,
+      })
+    }
+    draw()
+
+    // The lettering may still be downloading the first time a title is typed.
+    const font = titleFont(48)
+    if (!cardTitle || document.fonts.check(font, cardTitle)) return
+    let stale = false
+    void document.fonts.load(font, cardTitle).then(
+      () => {
+        if (!stale) draw()
       },
+      () => undefined,
     )
-  }, [brightness, contrast, dither, offsetX, offsetY, photo, zoom])
+    return () => {
+      stale = true
+    }
+  }, [
+    brightness,
+    cardTitle,
+    contrast,
+    dither,
+    hasCard,
+    offsetX,
+    offsetY,
+    photo,
+    titlePlace,
+    zoom,
+  ])
 
   useEffect(() => {
     const handlePaste = (event: ClipboardEvent) => {
@@ -244,7 +285,7 @@ function App() {
   }
 
   async function printLabel() {
-    if (!photo || !canvas.current) return
+    if (!hasCard || !canvas.current) return
 
     setError(null)
     try {
@@ -267,12 +308,12 @@ function App() {
   }
 
   function savePdf() {
-    if (!photo || !canvas.current) return
+    if (!hasCard || !canvas.current) return
 
     setError(null)
     try {
       const label = composeLabel(canvasToBitmap(canvas.current), stock, PRINTER_DPI)
-      const name = safeFileName(photo.name, `label-${stock}.pdf`)
+      const name = safeFileName(cardName, `label-${stock}.pdf`)
       void saveFile(
         new File([buildLabelPdf(label, stock)], name, { type: 'application/pdf' }),
       )
@@ -282,7 +323,7 @@ function App() {
   }
 
   function savePng() {
-    if (!photo || !canvas.current) return
+    if (!hasCard || !canvas.current) return
 
     canvas.current.toBlob((blob) => {
       if (!blob) {
@@ -291,7 +332,7 @@ function App() {
       }
 
       void saveFile(
-        new File([blob], safeFileName(photo.name, 'card.png'), { type: 'image/png' }),
+        new File([blob], safeFileName(cardName, 'card.png'), { type: 'image/png' }),
       )
     }, 'image/png')
   }
@@ -306,6 +347,36 @@ function App() {
       options={STOCK_OPTIONS}
       sketchIn
     />
+  )
+
+  const titleControls = (
+    <>
+      <Input
+        className="title-input"
+        aria-label="Title"
+        placeholder={compact ? 'Title' : undefined}
+        value={title}
+        maxLength={60}
+        autoFocus={compact}
+        autoComplete="off"
+        enterKeyHint="done"
+        onChange={(event) => setTitle(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
+      />
+      {photo && cardTitle ? (
+        <SegmentedControl<TitlePlace>
+          aria-label="Title position"
+          className="stock-options"
+          color="purple"
+          value={titlePlace}
+          onValueChange={setTitlePlace}
+          options={TITLE_PLACE_OPTIONS}
+          sketchIn
+        />
+      ) : null}
+    </>
   )
 
   const heatControl = (
@@ -379,7 +450,7 @@ function App() {
 
   const printButton =
     printer.status === 'unsupported' ? (
-      <Button color="pink" size="lg" onClick={savePdf} disabled={!photo}>
+      <Button color="pink" size="lg" onClick={savePdf} disabled={!hasCard}>
         <Icon name={sharing ? 'external' : 'download'} />
         {sharing ? 'Share label' : 'Save PDF'}
       </Button>
@@ -392,7 +463,7 @@ function App() {
         color="pink"
         size="lg"
         onClick={() => void printLabel()}
-        disabled={!photo}
+        disabled={!hasCard}
       >
         <Icon name="bolt" /> Print label
       </Button>
@@ -414,7 +485,7 @@ function App() {
       variant="outline"
       size="lg"
       onClick={savePng}
-      disabled={!photo}
+      disabled={!hasCard}
     >
       <Icon name="download" /> Card PNG
     </Button>
@@ -475,6 +546,12 @@ function App() {
       onSelect: choosePhoto,
     },
     {
+      id: 'title',
+      label: 'Title',
+      icon: <Icon name="pencil" />,
+      panel: titleControls,
+    },
+    {
       id: 'size',
       label: 'Size',
       icon: <span className={`size-icon size-icon--${stock}`} aria-hidden="true" />,
@@ -500,7 +577,7 @@ function App() {
       label: canPrint ? 'Print' : sharing ? 'Share' : 'Save',
       icon: <Icon name={canPrint ? 'bolt' : sharing ? 'external' : 'download'} />,
       accent: true,
-      disabled: !photo,
+      disabled: !hasCard,
       panel: (
         <>
           {canPrint ? heatControl : <Text>{printHelp}</Text>}
@@ -543,6 +620,13 @@ function App() {
                 <Icon name="upload" /> {photo ? 'Change photo' : 'Choose photo'}
               </Button>
               {photo ? <Text className="file-name">{photo.name}</Text> : null}
+            </section>
+
+            <section className="control-section" aria-labelledby="title-title">
+              <Heading id="title-title" level={2}>
+                Title
+              </Heading>
+              {titleControls}
             </section>
 
             <section className="control-section" aria-labelledby="paper-title">
@@ -595,6 +679,17 @@ function App() {
                   frame={{ zoom, offsetX, offsetY }}
                   onFrame={applyFrame}
                 />
+              ) : hasCard ? (
+                <div className="title-card">
+                  <canvas
+                    ref={canvas}
+                    className="label-canvas"
+                    width={CARD_PIXELS.width}
+                    height={CARD_PIXELS.height}
+                    role="img"
+                    aria-label="Black and white thermal print preview"
+                  />
+                </div>
               ) : (
                 <button
                   type="button"

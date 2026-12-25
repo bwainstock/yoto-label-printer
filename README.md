@@ -4,6 +4,9 @@ A browser-only tool that turns a color photo into a cut-ready portrait
 monochrome label for a standard Yoto card. It supports 4 × 6 and 4 × 3 thermal
 label stock and prints directly to a Nelko PL70e-BT over Bluetooth.
 
+Add a title to letter it in a strip across the top or bottom of the photo, or leave
+out the photo to print the title on its own.
+
 Photos never leave the browser. The preview, PNG, PDF, and printed label all use
 the same 1-bit raster.
 

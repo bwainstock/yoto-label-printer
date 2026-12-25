@@ -1,3 +1,5 @@
+import { drawTitle, type TitlePlace } from './title'
+
 export const CARD_WIDTH_MM = 54
 export const CARD_HEIGHT_MM = 85.6
 export const CARD_CORNER_RADIUS_MM = 3.18
@@ -12,6 +14,8 @@ export interface ThermalSettings {
   brightness: number
   contrast: number
   dither: DitherMode
+  title: string
+  titlePlace: TitlePlace
 }
 
 export interface CropRect {
@@ -300,10 +304,9 @@ export function ditherGray(
   return result
 }
 
+/** Draw the card. Without a photo, the title fills a blank card. */
 export function renderThermalCard(
-  source: CanvasImageSource,
-  sourceWidth: number,
-  sourceHeight: number,
+  photo: HTMLImageElement | null,
   canvas: HTMLCanvasElement,
   settings: ThermalSettings,
 ): void {
@@ -320,39 +323,60 @@ export function renderThermalCard(
     (CARD_CORNER_RADIUS_MM / MILLIMETERS_PER_INCH) * settings.dpi,
   )
   const inset = borderWidth / 2
+
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, size.width, size.height)
+  if (photo) drawPhoto(context, photo, settings, inset, radius)
+  if (settings.title) {
+    drawTitle(context, settings.title, photo ? settings.titlePlace : 'center', borderWidth)
+  }
+
+  context.strokeStyle = '#000'
+  context.lineWidth = borderWidth
+  context.beginPath()
+  context.roundRect(inset, inset, size.width - borderWidth, size.height - borderWidth, radius)
+  context.stroke()
+}
+
+function drawPhoto(
+  context: CanvasRenderingContext2D,
+  photo: HTMLImageElement,
+  settings: ThermalSettings,
+  inset: number,
+  radius: number,
+): void {
+  const { width, height } = context.canvas
   const crop = coverCrop(
-    sourceWidth,
-    sourceHeight,
-    size.width / size.height,
+    photo.naturalWidth,
+    photo.naturalHeight,
+    width / height,
     settings.zoom,
     settings.offsetX,
     settings.offsetY,
   )
 
-  context.fillStyle = '#fff'
-  context.fillRect(0, 0, size.width, size.height)
   context.save()
   context.beginPath()
-  context.roundRect(inset, inset, size.width - borderWidth, size.height - borderWidth, radius)
+  context.roundRect(inset, inset, width - inset * 2, height - inset * 2, radius)
   context.clip()
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = 'high'
   context.drawImage(
-    source,
+    photo,
     crop.x,
     crop.y,
     crop.width,
     crop.height,
     0,
     0,
-    size.width,
-    size.height,
+    width,
+    height,
   )
   context.restore()
 
-  const image = context.getImageData(0, 0, size.width, size.height)
+  const image = context.getImageData(0, 0, width, height)
   const gray = grayscaleAndOptimize(image.data, settings.brightness, settings.contrast)
-  const dots = ditherGray(gray, size.width, size.height, settings.dither)
+  const dots = ditherGray(gray, width, height, settings.dither)
 
   for (let pixel = 0, channel = 0; pixel < dots.length; pixel += 1, channel += 4) {
     const value = dots[pixel]
@@ -362,10 +386,4 @@ export function renderThermalCard(
     image.data[channel + 3] = 255
   }
   context.putImageData(image, 0, 0)
-
-  context.strokeStyle = '#000'
-  context.lineWidth = borderWidth
-  context.beginPath()
-  context.roundRect(inset, inset, size.width - borderWidth, size.height - borderWidth, radius)
-  context.stroke()
 }
