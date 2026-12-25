@@ -8,6 +8,7 @@ import {
 } from 'react'
 import {
   Badge,
+  Banner,
   Button,
   Callout,
   Card,
@@ -21,6 +22,8 @@ import {
 import 'crayons.css/styles.css'
 import './App.css'
 import { CardEditor } from './components/CardEditor'
+import { Dock, type DockItem } from './components/Dock'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePrinter } from './hooks/usePrinter'
 import { canvasToBitmap } from './printer/bitmap'
 import {
@@ -81,6 +84,9 @@ const PAPER_SIZE_HINT: Record<Stock, string> = {
   '4x3': '4 × 3 inch (102 × 76 mm)',
 }
 
+// Phones, tablets held upright, and phones on their side.
+const COMPACT_QUERY = '(max-width: 58rem), (max-height: 30rem)'
+
 const PRINTER_DPI = 203
 const CARD_PIXELS = cardPixelSize(PRINTER_DPI)
 
@@ -133,6 +139,8 @@ function App() {
     setError('The printer disconnected. Check that it is on and close by.')
   }, [setError])
   const printer = usePrinter(handlePrinterLost)
+  const canPrint = printer.status !== 'unsupported'
+  const compact = useMediaQuery(COMPACT_QUERY)
   const applyFrame = useCallback((frame: CropFrame) => {
     setZoom(frame.zoom)
     setOffsetX(frame.offsetX)
@@ -288,25 +296,241 @@ function App() {
     }, 'image/png')
   }
 
+  const sizeControl = (
+    <SegmentedControl<Stock>
+      aria-label="Label size"
+      className="stock-options"
+      color="purple"
+      value={stock}
+      onValueChange={setStock}
+      options={STOCK_OPTIONS}
+      sketchIn
+    />
+  )
+
+  const heatControl = (
+    <Slider<number>
+      label="Printer heat"
+      min={0}
+      max={15}
+      step={1}
+      value={heat}
+      onValueChange={setHeat}
+      showValue
+      sketchIn
+      disabled={printer.status === 'printing'}
+    />
+  )
+
+  const tuneControls = (
+    <>
+      <SegmentedControl<DitherMode>
+        aria-label="Dot style"
+        className="dither-options"
+        color="graphite"
+        value={dither}
+        onValueChange={setDither}
+        options={DITHER_OPTIONS}
+        sketchIn
+        disabled={!photo}
+      />
+      <Slider<number>
+        label="Brightness"
+        min={-40}
+        max={40}
+        value={brightness}
+        onValueChange={setBrightness}
+        showValue
+        disabled={!photo}
+      />
+      <Slider<number>
+        label="Contrast"
+        min={-40}
+        max={60}
+        value={contrast}
+        onValueChange={setContrast}
+        showValue
+        disabled={!photo}
+      />
+    </>
+  )
+
+  const recenterButton = (
+    <Button
+      variant="ghost"
+      disabled={!photo}
+      onClick={() =>
+        applyFrame({
+          zoom: DEFAULTS.zoom,
+          offsetX: DEFAULTS.offsetX,
+          offsetY: DEFAULTS.offsetY,
+        })
+      }
+    >
+      <Icon name="undo" /> Recenter
+    </Button>
+  )
+
+  const resetButton = (
+    <Button variant="ghost" onClick={resetTuning} disabled={!photo}>
+      <Icon name="undo" /> Reset
+    </Button>
+  )
+
+  const printButton =
+    printer.status === 'unsupported' ? (
+      <Button color="pink" size="lg" onClick={savePdf} disabled={!photo}>
+        <Icon name={sharing ? 'external' : 'download'} />
+        {sharing ? 'Share label' : 'Save PDF'}
+      </Button>
+    ) : printer.status === 'printing' ? (
+      <Button color="pink" size="lg" loading disabled>
+        Printing {Math.round(printer.progress * 100)}%
+      </Button>
+    ) : printer.status === 'ready' ? (
+      <Button
+        color="pink"
+        size="lg"
+        onClick={() => void printLabel()}
+        disabled={!photo}
+      >
+        <Icon name="bolt" /> Print label
+      </Button>
+    ) : (
+      <Button
+        color="pink"
+        size="lg"
+        loading={printer.status === 'connecting'}
+        onClick={() => void connect(false)}
+      >
+        <Icon name="wave" />
+        {printer.status === 'connecting' ? 'Connecting' : 'Connect printer'}
+      </Button>
+    )
+
+  const pngButton = (
+    <Button
+      color="purple"
+      variant="outline"
+      size="lg"
+      onClick={savePng}
+      disabled={!photo}
+    >
+      <Icon name="download" /> Card PNG
+    </Button>
+  )
+
+  const printerActions =
+    printer.status === 'ready' ? (
+      <div className="printer-actions">
+        <Button
+          size="sm"
+          color="purple"
+          variant="outline"
+          onClick={() => void connect(true)}
+        >
+          Switch printer
+        </Button>
+        <Button
+          size="sm"
+          color="purple"
+          variant="outline"
+          onClick={printer.disconnect}
+        >
+          Disconnect
+        </Button>
+      </div>
+    ) : null
+
+  const printerBadge = (
+    <Badge color={printer.status === 'ready' ? 'green' : 'graphite'}>
+      <Icon name={printer.status === 'ready' ? 'check' : 'wave'} />
+      {printer.status === 'ready' ? printer.name : 'Nelko disconnected'}
+    </Badge>
+  )
+
+  const printHelp = appleMobile
+    ? `Tap Share label, open it in Shipping Printer Pro, and set the paper to ${PAPER_SIZE_HINT[stock]}.`
+    : `Open this page in Chrome or Edge, or save the PDF and print it at 100% on ${PAPER_SIZE_HINT[stock]} paper.`
+
+  const noticeArea = (
+    <div ref={noticeRef} className="notice" aria-live="polite">
+      {notice ? (
+        <Banner
+          tone={notice.tone}
+          title={notice.tone === 'error' ? 'Something went wrong' : 'Print sent'}
+          onDismiss={() => setNotice(null)}
+        >
+          {notice.text}
+        </Banner>
+      ) : null}
+    </div>
+  )
+
+  const dockItems: DockItem[] = [
+    {
+      id: 'photo',
+      label: 'Photo',
+      icon: <Icon name="upload" />,
+      onSelect: choosePhoto,
+    },
+    {
+      id: 'size',
+      label: 'Size',
+      icon: <span className={`size-icon size-icon--${stock}`} aria-hidden="true" />,
+      panel: sizeControl,
+    },
+    {
+      id: 'adjust',
+      label: 'Adjust',
+      icon: <Icon name="settings" />,
+      disabled: !photo,
+      panel: (
+        <>
+          {tuneControls}
+          <div className="dock-row">
+            {recenterButton}
+            {resetButton}
+          </div>
+        </>
+      ),
+    },
+    {
+      id: 'print',
+      label: canPrint ? 'Print' : sharing ? 'Share' : 'Save',
+      icon: <Icon name={canPrint ? 'bolt' : sharing ? 'external' : 'download'} />,
+      accent: true,
+      disabled: !photo,
+      panel: (
+        <>
+          {canPrint ? heatControl : <Text>{printHelp}</Text>}
+          <div className="dock-row">
+            {printButton}
+            {pngButton}
+          </div>
+          {printerActions}
+        </>
+      ),
+    },
+  ]
+
   return (
     <Crayons color="blue">
-      <main className="app-shell">
-        <header className="app-header">
-          <div className="brand-card" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="title-block">
-            <Heading level={1}>Yoto label maker</Heading>
-            <Text>Turn one photo into a card-sized label that is ready to cut.</Text>
-          </div>
-          <Badge color="green" className="privacy-badge">
-            <Icon name="lock" /> Photos stay on this device
-          </Badge>
-        </header>
+      <main className={compact ? 'compact-shell' : 'app-shell'}>
+        <Heading level={1} className="visually-hidden">
+          Yoto label maker
+        </Heading>
+        <input
+          ref={fileInput}
+          className="visually-hidden"
+          type="file"
+          tabIndex={-1}
+          aria-hidden="true"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          onChange={handleFileChange}
+        />
 
-        <div className="workspace">
+        {compact ? null : (
           <Card tape className="control-sheet setup">
             <section className="control-section" aria-labelledby="photo-title">
               <div className="section-heading">
@@ -318,15 +542,6 @@ function App() {
               <Button color="pink" size="lg" onClick={choosePhoto}>
                 <Icon name="upload" /> {photo ? 'Change photo' : 'Choose photo'}
               </Button>
-              <input
-                ref={fileInput}
-                className="visually-hidden"
-                type="file"
-                tabIndex={-1}
-                aria-hidden="true"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                onChange={handleFileChange}
-              />
               {photo ? <Text className="file-name">{photo.name}</Text> : null}
             </section>
 
@@ -335,163 +550,81 @@ function App() {
                 <Heading id="paper-title" level={2}>
                   Label size
                 </Heading>
-                {printer.status === 'unsupported' ? null : (
-                  <Badge color={printer.status === 'ready' ? 'green' : 'graphite'}>
-                    <Icon name={printer.status === 'ready' ? 'check' : 'wave'} />
-                    {printer.status === 'ready' ? printer.name : 'Nelko disconnected'}
-                  </Badge>
-                )}
+                {canPrint ? printerBadge : null}
               </div>
-              <SegmentedControl<Stock>
-                aria-label="Label size"
-                className="stock-options"
-                color="purple"
-                value={stock}
-                onValueChange={setStock}
-                options={STOCK_OPTIONS}
-                sketchIn
-              />
-              {printer.status === 'unsupported' ? null : (
-                <Slider<number>
-                  label="Printer heat"
-                  min={0}
-                  max={15}
-                  step={1}
-                  value={heat}
-                  onValueChange={setHeat}
-                  showValue
-                  sketchIn
-                  disabled={printer.status === 'printing'}
-                />
-              )}
+              {sizeControl}
+              {canPrint ? heatControl : null}
             </section>
           </Card>
+        )}
 
-          <section className="preview-panel" aria-labelledby="preview-title">
-            <Heading id="preview-title" level={2} className="visually-hidden">
-              Print preview
-            </Heading>
+        {/* Keeps its place in both layouts so turning a phone never resets the canvas. */}
+        <section className="preview-panel" aria-labelledby="preview-title">
+          <Heading id="preview-title" level={2} className="visually-hidden">
+            Print preview
+          </Heading>
 
-            <div className={`stock stock--${stock}`}>
-              <div className="mat-ruler" aria-hidden="true">
-                {RULER_MARKS[stock].map((mark) => (
-                  <span key={mark}>{mark}</span>
-                ))}
-              </div>
-
-              <div
-                className={`sheet${dragging ? ' is-dragging' : ''}`}
-                onDragEnter={(event) => {
-                  event.preventDefault()
-                  setDragging(true)
-                }}
-                onDragOver={(event) => event.preventDefault()}
-                onDragLeave={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                    setDragging(false)
-                  }
-                }}
-                onDrop={handleDrop}
-              >
-                {photo ? (
-                  <CardEditor
-                    canvasRef={canvas}
-                    canvasWidth={CARD_PIXELS.width}
-                    canvasHeight={CARD_PIXELS.height}
-                    sourceWidth={photo.image.naturalWidth}
-                    sourceHeight={photo.image.naturalHeight}
-                    frame={{ zoom, offsetX, offsetY }}
-                    onFrame={applyFrame}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    className="empty-card"
-                    onClick={choosePhoto}
-                  >
-                    <Icon name="upload" size={36} />
-                    <strong>Add a photo</strong>
-                    <span>Choose, drop, or paste</span>
-                  </button>
-                )}
-                <span className="sheet-size">{stock.replace('x', ' × ')} in</span>
-              </div>
+          <div className={`stock stock--${stock}`}>
+            <div className="mat-ruler" aria-hidden="true">
+              {RULER_MARKS[stock].map((mark) => (
+                <span key={mark}>{mark}</span>
+              ))}
             </div>
 
-            <div className="preview-actions">
-              {printer.status === 'unsupported' ? (
-                <Button color="pink" size="lg" onClick={savePdf} disabled={!photo}>
-                  <Icon name={sharing ? 'external' : 'download'} />
-                  {sharing ? 'Share label' : 'Save PDF'}
-                </Button>
-              ) : printer.status === 'printing' ? (
-                <Button color="pink" size="lg" loading disabled>
-                  Printing {Math.round(printer.progress * 100)}%
-                </Button>
-              ) : printer.status === 'ready' ? (
-                <Button
-                  color="pink"
-                  size="lg"
-                  onClick={() => void printLabel()}
-                  disabled={!photo}
-                >
-                  <Icon name="bolt" /> Print label
-                </Button>
+            <div
+              className={`sheet${dragging ? ' is-dragging' : ''}`}
+              onDragEnter={(event) => {
+                event.preventDefault()
+                setDragging(true)
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setDragging(false)
+                }
+              }}
+              onDrop={handleDrop}
+            >
+              {photo ? (
+                <CardEditor
+                  canvasRef={canvas}
+                  canvasWidth={CARD_PIXELS.width}
+                  canvasHeight={CARD_PIXELS.height}
+                  sourceWidth={photo.image.naturalWidth}
+                  sourceHeight={photo.image.naturalHeight}
+                  frame={{ zoom, offsetX, offsetY }}
+                  onFrame={applyFrame}
+                />
               ) : (
-                <Button
-                  color="pink"
-                  size="lg"
-                  loading={printer.status === 'connecting'}
-                  onClick={() => void connect(false)}
+                <button
+                  type="button"
+                  className="empty-card"
+                  onClick={choosePhoto}
                 >
-                  <Icon name="wave" />
-                  {printer.status === 'connecting' ? 'Connecting' : 'Connect printer'}
-                </Button>
+                  <Icon name="upload" size={36} />
+                  <strong>Add a photo</strong>
+                  {compact ? null : <span>Choose, drop, or paste</span>}
+                </button>
               )}
-              <Button
-                color="purple"
-                variant="outline"
-                size="lg"
-                onClick={savePng}
-                disabled={!photo}
-              >
-                <Icon name="download" /> Card PNG
-              </Button>
+              <span className="sheet-size">{stock.replace('x', ' × ')} in</span>
             </div>
+          </div>
 
-            {printer.status === 'ready' ? (
-              <div className="printer-actions">
-                <Button
-                  size="sm"
-                  color="purple"
-                  variant="outline"
-                  onClick={() => void connect(true)}
-                >
-                  Switch printer
-                </Button>
-                <Button
-                  size="sm"
-                  color="purple"
-                  variant="outline"
-                  onClick={printer.disconnect}
-                >
-                  Disconnect
-                </Button>
+          {compact ? null : (
+            <>
+              <div className="preview-actions">
+                {printButton}
+                {pngButton}
               </div>
-            ) : null}
+              {printerActions}
+              {noticeArea}
+            </>
+          )}
+        </section>
 
-            <div ref={noticeRef} className="notice" aria-live="polite">
-              {notice ? (
-                <Callout
-                  tone={notice.tone}
-                  title={notice.tone === 'error' ? 'Something went wrong' : 'Print sent'}
-                >
-                  {notice.text}
-                </Callout>
-              ) : null}
-            </div>
-          </section>
-
+        {compact ? (
+          <Dock items={dockItems} notice={noticeArea} />
+        ) : (
           <Card className="control-sheet adjust">
             <section className="control-section" aria-labelledby="frame-title">
               <div className="section-heading">
@@ -502,69 +635,25 @@ function App() {
                   {CARD_WIDTH_MM} × {CARD_HEIGHT_MM} mm
                 </Badge>
               </div>
-              <Text className="frame-hint">
-                Drag to move. Pinch or scroll to zoom.
-              </Text>
-              <Button
-                variant="ghost"
-                disabled={!photo}
-                onClick={() =>
-                  applyFrame({
-                    zoom: DEFAULTS.zoom,
-                    offsetX: DEFAULTS.offsetX,
-                    offsetY: DEFAULTS.offsetY,
-                  })
-                }
-              >
-                <Icon name="undo" /> Recenter photo
-              </Button>
+              <Text className="frame-hint">Drag to move. Pinch or scroll to zoom.</Text>
+              {recenterButton}
             </section>
 
             <section className="control-section" aria-labelledby="tune-title">
               <Heading id="tune-title" level={2}>
                 Tune for thermal paper
               </Heading>
-              <SegmentedControl<DitherMode>
-                aria-label="Dot style"
-                color="graphite"
-                value={dither}
-                onValueChange={setDither}
-                options={DITHER_OPTIONS}
-                sketchIn
-                disabled={!photo}
-              />
-              <Slider<number>
-                label="Brightness"
-                min={-40}
-                max={40}
-                value={brightness}
-                onValueChange={setBrightness}
-                showValue
-                disabled={!photo}
-              />
-              <Slider<number>
-                label="Contrast"
-                min={-40}
-                max={60}
-                value={contrast}
-                onValueChange={setContrast}
-                showValue
-                disabled={!photo}
-              />
-              <Button variant="ghost" onClick={resetTuning} disabled={!photo}>
-                <Icon name="undo" /> Reset tuning
-              </Button>
+              {tuneControls}
+              {resetButton}
             </section>
           </Card>
+        )}
 
-          {printer.status === 'unsupported' ? (
-            <Callout tone="info" title="How to print" className="print-note">
-              {appleMobile
-                ? `Tap Share label, open it in Shipping Printer Pro, and set the paper to ${PAPER_SIZE_HINT[stock]}.`
-                : `Open this page in Chrome or Edge, or save the PDF and print it at 100% on ${PAPER_SIZE_HINT[stock]} paper.`}
-            </Callout>
-          ) : null}
-        </div>
+        {compact || canPrint ? null : (
+          <Callout tone="info" title="How to print" className="print-note">
+            {printHelp}
+          </Callout>
+        )}
       </main>
     </Crayons>
   )
